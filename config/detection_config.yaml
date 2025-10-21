@@ -1,0 +1,121 @@
+# RT-DETR v2 Configuration for Optic Disc/Cup Detection
+
+model:
+  name: "rtdetr-v2"
+  architecture: "rtdetr_r50vd"  # Options: rtdetr_r18vd, rtdetr_r34vd, rtdetr_r50vd, rtdetr_r101vd
+  pretrained: true
+  num_classes: 2  # Optic disc, Optic cup (or combined)
+  
+  # Model architecture parameters
+  backbone:
+    name: "resnet50vd"
+    pretrained: true
+    frozen_stages: 1  # Freeze first N stages
+  
+  neck:
+    name: "HybridEncoder"
+    hidden_dim: 256
+    num_encoder_layers: 6
+  
+  head:
+    name: "RTDETRHead"
+    num_queries: 300
+    num_decoder_layers: 6
+
+input:
+  image_size: [640, 640]  # [height, width]
+  normalize:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+
+training:
+  # Hyperparameters
+  epochs: 100
+  batch_size: 16
+  num_workers: 4
+  
+  # Optimizer
+  optimizer:
+    name: "AdamW"
+    lr: 0.0001
+    weight_decay: 0.0001
+    betas: [0.9, 0.999]
+  
+  # Learning rate scheduler
+  scheduler:
+    name: "CosineAnnealingLR"
+    T_max: 100
+    eta_min: 0.00001
+  
+  # Loss functions
+  loss:
+    classification_weight: 1.0
+    bbox_weight: 5.0
+    giou_weight: 2.0
+  
+  # Early stopping
+  early_stopping:
+    enabled: true
+    patience: 15
+    monitor: "val_loss"
+    mode: "min"
+  
+  # Model checkpointing
+  checkpoint:
+    save_best: true
+    save_last: true
+    monitor: "val_mAP"
+    mode: "max"
+
+data:
+  # Data paths
+  train_path: "data/processed/sm13/train"
+  val_path: "data/processed/sm13/val"
+  annotation_format: "coco"  # Options: coco, yolo, pascal_voc
+  
+  # Data augmentation (training only)
+  augmentation:
+    horizontal_flip: 0.5
+    vertical_flip: 0.3
+    rotation: 15  # degrees
+    scale: [0.8, 1.2]
+    color_jitter:
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.2
+      hue: 0.1
+    gaussian_blur:
+      kernel_size: 5
+      sigma: [0.1, 2.0]
+    random_crop: true
+    mosaic: 0.3  # Mosaic augmentation probability
+
+validation:
+  batch_size: 16
+  num_workers: 4
+  
+  # Metrics
+  metrics:
+    - "mAP"  # Mean Average Precision
+    - "mAP_50"  # mAP at IoU=0.5
+    - "mAP_75"  # mAP at IoU=0.75
+    - "precision"
+    - "recall"
+
+inference:
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  max_detections: 10
+  
+device: "cuda"  # Options: cuda, cpu, mps (for Apple Silicon)
+seed: 42
+mixed_precision: true  # Use automatic mixed precision (AMP)
+gradient_clip: 1.0
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "glaucoma-detection"
+  wandb_run_name: "rtdetr-detection"
+  log_interval: 10  # Log every N iterations
+  save_dir: "experiments/rtdetr"

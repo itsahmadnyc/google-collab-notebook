@@ -1,0 +1,169 @@
+# Combined Training Configuration
+
+project:
+  name: "glaucoma-detection-classification"
+  description: "RT-DETR v2 + EfficientNet Pipeline for Glaucoma Detection"
+  author: "Your Name"
+  version: "1.0.0"
+
+# Dataset Configuration
+dataset:
+  primary:
+    name: "SM-13"
+    source: "https://www.kaggle.com/datasets/deathtrooper/multichannel-glaucoma-benchmark-dataset"
+    path: "data/raw/sm13"
+    
+  cross_validation:
+    name: "Pahud/ProfMKD"
+    source: "https://github.com/ProfMKD/Glaucoma-dataset"
+    path: "data/raw/pahud"
+  
+  # Dataset split ratios
+  split:
+    train: 0.84  # 84%
+    val: 0.08    # 8%
+    test: 0.08   # 8%
+  
+  stratified: true  # Stratified split to maintain class distribution
+
+# Pipeline Configuration
+pipeline:
+  # Stage 1: Object Detection (RT-DETR v2)
+  detection:
+    enabled: true
+    config: "config/detection_config.yaml"
+    checkpoint: null  # Path to pretrained weights (if available)
+    
+  # Stage 2: Classification (EfficientNet)
+  classification:
+    enabled: true
+    config: "config/classification_config.yaml"
+    use_detector_output: true  # Use detected regions as input
+    checkpoint: null  # Path to pretrained weights (if available)
+
+# Training Strategy
+training_strategy:
+  # Sequential training (recommended)
+  mode: "sequential"  # Options: sequential, joint, two_stage
+  
+  # Two-stage training details
+  stage_1:
+    name: "detection"
+    epochs: 100
+    description: "Train RT-DETR v2 for optic disc/cup detection"
+    
+  stage_2:
+    name: "classification"
+    epochs: 100
+    freeze_detector: true  # Keep detector frozen during classifier training
+    description: "Train EfficientNet using detected regions"
+
+# Hardware Configuration
+hardware:
+  device: "cuda"  # Options: cuda, cpu, mps
+  gpu_ids: [0]  # List of GPU IDs to use
+  distributed: false
+  num_workers: 4
+  pin_memory: true
+  
+  # Mixed precision training
+  mixed_precision:
+    enabled: true
+    opt_level: "O1"  # Options: O0, O1, O2, O3
+
+# Experiment Tracking
+tracking:
+  use_wandb: true
+  use_tensorboard: true
+  
+  wandb:
+    project: "glaucoma-pipeline"
+    entity: null  # Your wandb username/team
+    tags: ["glaucoma", "rtdetr", "efficientnet", "multi-stage"]
+    
+  tensorboard:
+    log_dir: "experiments/tensorboard"
+
+# Evaluation Configuration
+evaluation:
+  # Test set evaluation
+  test:
+    save_predictions: true
+    save_visualizations: true
+    generate_reports: true
+    
+  # Cross-validation
+  cross_validation:
+    enabled: true
+    save_results: true
+    
+  # Metrics to compute
+  metrics:
+    detection:
+      - "mAP"
+      - "mAP_50"
+      - "mAP_75"
+      - "precision"
+      - "recall"
+      
+    classification:
+      - "accuracy"
+      - "precision_macro"
+      - "recall_macro"
+      - "f1_macro"
+      - "f1_per_class"
+      - "roc_auc_ovr"
+      - "mcc"
+      - "confusion_matrix"
+
+# Interpretability Configuration
+interpretability:
+  enabled: true
+  
+  # Grad-CAM
+  gradcam:
+    enabled: true
+    target_layer: "features"  # Layer to visualize
+    num_samples: 50
+    save_path: "results/gradcam"
+    
+  # SHAP
+  shap:
+    enabled: true
+    method: "deep"  # Options: deep, gradient, kernel
+    num_samples: 100
+    background_samples: 50
+    save_path: "results/shap"
+    
+  # Embedding Visualization
+  embedding_viz:
+    enabled: true
+    methods: ["tsne", "umap"]
+    perplexity: 30  # for t-SNE
+    n_neighbors: 15  # for UMAP
+    save_path: "results/embeddings"
+
+# Output Configuration
+output:
+  base_dir: "experiments"
+  checkpoints_dir: "checkpoints"
+  results_dir: "results"
+  logs_dir: "logs"
+  
+  # Save options
+  save_frequency: 5  # Save checkpoint every N epochs
+  keep_n_checkpoints: 3  # Keep only last N checkpoints
+  save_optimizer_state: true
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false  # Set to true for faster training (less reproducible)
+
+# Debugging
+debug:
+  enabled: false
+  quick_run: false  # Use small subset for debugging
+  num_samples: 100  # Number of samples in debug mode
+  overfit_batch: false  # Overfit on single batch for testing

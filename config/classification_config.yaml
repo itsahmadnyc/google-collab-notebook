@@ -1,0 +1,176 @@
+# EfficientNet Configuration for Glaucoma Classification
+
+model:
+  name: "efficientnet"
+  architecture: "efficientnet-b3"  # Options: b0-b7, or timm models
+  pretrained: true
+  num_classes: 3  # Normal, Glaucoma, Suspect
+  
+  # Model modifications
+  dropout: 0.3
+  drop_connect_rate: 0.2
+  
+  # Feature extraction
+  extract_features: true
+  feature_layer: "avg_pool"  # Layer to extract features from
+
+input:
+  image_size: [300, 300]  # [height, width] - EfficientNet-B3 default
+  normalize:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+  
+  # Input source
+  use_detected_crops: true  # Use RT-DETR v2 detected regions
+  crop_padding: 10  # Pixels to pad around detected bbox
+
+training:
+  # Hyperparameters
+  epochs: 100
+  batch_size: 32
+  num_workers: 4
+  
+  # Transfer learning strategy
+  transfer_learning:
+    freeze_backbone: true  # Freeze backbone initially
+    unfreeze_after_epoch: 10  # Unfreeze after N epochs
+    
+  # Optimizer
+  optimizer:
+    name: "AdamW"
+    lr: 0.001
+    weight_decay: 0.0001
+    betas: [0.9, 0.999]
+  
+  # Learning rate scheduler
+  scheduler:
+    name: "ReduceLROnPlateau"
+    mode: "max"
+    factor: 0.5
+    patience: 5
+    min_lr: 0.000001
+    
+  # Alternative scheduler option
+  # scheduler:
+  #   name: "OneCycleLR"
+  #   max_lr: 0.01
+  #   pct_start: 0.3
+  
+  # Loss function
+  loss:
+    name: "CrossEntropyLoss"
+    label_smoothing: 0.1
+    class_weights: [1.0, 1.5, 1.2]  # Adjust for class imbalance [Normal, Glaucoma, Suspect]
+  
+  # Class balancing
+  class_balancing:
+    method: "weighted_sampling"  # Options: weighted_sampling, focal_loss, none
+    
+  # Early stopping
+  early_stopping:
+    enabled: true
+    patience: 15
+    monitor: "val_f1_macro"
+    mode: "max"
+  
+  # Model checkpointing
+  checkpoint:
+    save_best: true
+    save_last: true
+    monitor: "val_f1_macro"
+    mode: "max"
+
+data:
+  # Data paths
+  train_path: "data/processed/sm13/train"
+  val_path: "data/processed/sm13/val"
+  test_path: "data/processed/sm13/test"
+  
+  # Class labels
+  classes:
+    - "Normal"
+    - "Glaucoma"
+    - "Suspect"
+  
+  # Data augmentation (training only)
+  augmentation:
+    horizontal_flip: 0.5
+    vertical_flip: 0.3
+    rotation: 20  # degrees
+    brightness: 0.2
+    contrast: 0.2
+    saturation: 0.15
+    hue: 0.1
+    gaussian_blur:
+      kernel_size: 5
+      p: 0.3
+    gaussian_noise:
+      var_limit: [10.0, 50.0]
+      p: 0.3
+    color_jitter: 0.4
+    cutout:
+      num_holes: 1
+      max_h_size: 50
+      max_w_size: 50
+      p: 0.3
+    mixup:
+      alpha: 0.2
+      p: 0.3
+    cutmix:
+      alpha: 1.0
+      p: 0.3
+
+validation:
+  batch_size: 32
+  num_workers: 4
+  
+  # Metrics
+  metrics:
+    - "accuracy"
+    - "precision_macro"
+    - "recall_macro"
+    - "f1_macro"
+    - "f1_per_class"
+    - "confusion_matrix"
+    - "roc_auc_ovr"  # One-vs-Rest ROC AUC
+    - "mcc"  # Matthews Correlation Coefficient
+
+testing:
+  batch_size: 32
+  num_workers: 4
+  tta: false  # Test-time augmentation
+  tta_transforms: 5  # Number of augmented versions
+  
+  # Additional test metrics
+  generate_reports:
+    classification_report: true
+    confusion_matrix: true
+    roc_curves: true
+    precision_recall_curves: true
+
+inference:
+  confidence_threshold: 0.5
+  output_probabilities: true
+  
+device: "cuda"  # Options: cuda, cpu, mps (for Apple Silicon)
+seed: 42
+mixed_precision: true  # Use automatic mixed precision (AMP)
+gradient_clip: 1.0
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "glaucoma-classification"
+  wandb_run_name: "efficientnet-classifier"
+  log_interval: 10  # Log every N iterations
+  save_dir: "experiments/efficientnet"
+  
+  # Log confusion matrix every N epochs
+  log_confusion_matrix_every: 5
+
+# Cross-validation settings
+cross_validation:
+  enabled: true
+  dataset_path: "data/processed/pahud"
+  report_metrics: true
+  save_results: true

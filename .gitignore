@@ -1,0 +1,98 @@
+# .gitignore for Glaucoma Detection Project
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# PyTorch
+*.pth
+*.pt
+*.ckpt
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# IDEs
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Data directories
+data/raw/*
+data/processed/*
+data/split/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/split/.gitkeep
+
+# Checkpoints and models
+checkpoints/*
+!checkpoints/.gitkeep
+
+# Results and outputs
+results/*
+experiments/*
+logs/*
+!results/.gitkeep
+!experiments/.gitkeep
+!logs/.gitkeep
+
+# Weights & Biases
+wandb/
+
+# TensorBoard
+runs/
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Kaggle credentials
+.kaggle/
+
+# Environment variables
+
+# Large files
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# OS files
+Thumbs.db
+desktop.ini
+config.bat
+node_modules
